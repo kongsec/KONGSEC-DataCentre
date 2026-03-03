@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>KONGSEC – Free Recon Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #040810;
+  --bg2: #070d1a;
+  --bg3: #0a1225;
+  --panel: rgba(10,20,40,0.85);
+  --panel2: rgba(6,14,30,0.9);
+  --border: rgba(0,200,255,0.15);
+  --border2: rgba(0,255,120,0.15);
+  --neon: #00c8ff;
+  --green: #00ff88;
+  --orange: #ff8c00;
+  --red: #ff3366;
+  --text: #c8e0f0;
+  --text2: #7090a8;
+  --text3: #3a5570;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-ui: 'Rajdhani', sans-serif;
+  --font-display: 'Exo 2', sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font-ui);}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--neon);opacity:.3;border-radius:2px;}
+
+/* GRID BG */
+#grid-bg{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:
+    linear-gradient(rgba(0,200,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,200,255,0.03) 1px, transparent 1px);
+  background-size:40px 40px;
+  animation:gridMove 20s linear infinite;}
+@keyframes gridMove{0%{background-position:0 0;}100%{background-position:40px 40px;}}
+
+#scanline{position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);
+  animation:scanMove 8s linear infinite;}
+@keyframes scanMove{0%{background-position:0 0;}100%{background-position:0 100vh;}}
+
+/* LAYOUT */
+#app{position:relative;z-index:2;display:grid;height:100vh;
+  grid-template-columns:220px 1fr 240px;
+  grid-template-rows:52px 1fr 160px;
+  grid-template-areas:"hdr hdr hdr" "side main right" "side console right";
+  gap:0;}
+
+/* HEADER */
+#header{grid-area:hdr;display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;border-bottom:1px solid var(--border);
+  background:var(--panel2);backdrop-filter:blur(20px);
+  position:relative;overflow:hidden;}
+#header::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--neon),transparent);
+  animation:scanH 3s ease-in-out infinite;}
+@keyframes scanH{0%,100%{opacity:.3;}50%{opacity:1;}}
+
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-icon{width:32px;height:32px;position:relative;}
+.logo-icon svg{width:100%;height:100%;}
+.logo-text{font-family:var(--font-display);font-weight:900;font-size:18px;
+  background:linear-gradient(135deg,var(--neon),var(--green));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:2px;}
+.logo-sub{font-size:9px;color:var(--text2);letter-spacing:3px;margin-top:-4px;}
+
+.header-badges{display:flex;gap:8px;align-items:center;}
+.badge{display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:2px;
+  font-family:var(--font-mono);font-size:10px;border:1px solid;letter-spacing:1px;}
+.badge.live{border-color:var(--red);color:var(--red);}
+.badge.live::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--red);
+  animation:pulse 1s infinite;}
+.badge.free{border-color:var(--green);color:var(--green);}
+.badge.safe{border-color:var(--neon);color:var(--neon);}
+.badge.static{border-color:var(--text3);color:var(--text3);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+.header-time{font-family:var(--font-mono);font-size:11px;color:var(--text2);}
+
+/* SIDEBAR */
+#sidebar{grid-area:side;border-right:1px solid var(--border);background:var(--panel2);
+  backdrop-filter:blur(20px);overflow-y:auto;display:flex;flex-direction:column;}
+
+.nav-section{padding:12px 0;}
+.nav-label{font-size:9px;letter-spacing:3px;color:var(--text3);padding:0 16px 6px;
+  text-transform:uppercase;font-family:var(--font-mono);}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 16px;cursor:pointer;
+  font-size:13px;font-weight:500;color:var(--text2);transition:all .2s;position:relative;
+  border-left:2px solid transparent;}
+.nav-item:hover{color:var(--neon);background:rgba(0,200,255,0.05);border-left-color:var(--neon);}
+.nav-item.active{color:var(--neon);background:rgba(0,200,255,0.08);border-left-color:var(--neon);}
+.nav-item .icon{width:16px;height:16px;opacity:.7;}
+.nav-item.active .icon{opacity:1;}
+.nav-badge{margin-left:auto;font-size:9px;padding:1px 5px;border-radius:2px;
+  background:rgba(0,200,255,0.1);color:var(--neon);font-family:var(--font-mono);}
+
+.auth-indicator{margin:auto 16px 16px;padding:10px;border-radius:4px;
+  border:1px solid rgba(0,255,136,0.2);background:rgba(0,255,136,0.04);}
+.auth-dot{width:6px;height:6px;border-radius:50%;background:var(--green);
+  display:inline-block;margin-right:6px;animation:pulse 1.5s infinite;}
+.auth-text{font-size:10px;color:var(--green);font-family:var(--font-mono);letter-spacing:1px;}
+
+/* MAIN */
+#main{grid-area:main;overflow-y:auto;padding:20px;position:relative;}
+
+/* PANELS */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;
+  backdrop-filter:blur(10px);margin-bottom:16px;}
+.panel-header{display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;border-bottom:1px solid var(--border);}
+.panel-title{font-family:var(--font-display);font-weight:700;font-size:14px;
+  color:var(--neon);letter-spacing:1px;display:flex;align-items:center;gap:8px;}
+.panel-title .title-icon{font-size:16px;}
+.panel-body{padding:16px;}
+
+/* MAP */
+#map-panel{position:relative;overflow:hidden;}
+#world-map{width:100%;height:200px;position:relative;}
+#world-map svg{width:100%;height:100%;opacity:.4;}
+.map-pulse{position:absolute;width:12px;height:12px;border-radius:50%;}
+.map-pulse::before{content:'';position:absolute;inset:0;border-radius:50%;
+  animation:mapPulse 2s ease-out infinite;}
+.mp1{top:35%;left:22%;background:var(--neon);}
+.mp1::before{background:var(--neon);}
+.mp2{top:42%;left:48%;background:var(--green);}
+.mp2::before{background:var(--green);animation-delay:.7s;}
+.mp3{top:38%;left:72%;background:var(--orange);}
+.mp3::before{background:var(--orange);animation-delay:1.4s;}
+.mp4{top:55%;left:60%;background:var(--red);}
+.mp4::before{background:var(--red);animation-delay:.3s;}
+.mp5{top:30%;left:35%;background:var(--neon);}
+.mp5::before{background:var(--neon);animation-delay:1s;}
+@keyframes mapPulse{0%{transform:scale(1);opacity:.8;}100%{transform:scale(3);opacity:0;}}
+.map-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px 16px;}
+.map-stat{text-align:center;padding:8px;border:1px solid var(--border);border-radius:3px;}
+.map-stat-val{font-family:var(--font-mono);font-size:18px;color:var(--neon);}
+.map-stat-lbl{font-size:9px;color:var(--text3);letter-spacing:2px;margin-top:2px;}
+
+/* MODULE VIEW */
+.module-view{display:none;}
+.module-view.active{display:block;}
+
+/* FORM ELEMENTS */
+.form-group{margin-bottom:14px;}
+.form-label{font-size:11px;color:var(--text2);letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:6px;display:block;font-family:var(--font-mono);}
+.form-input{width:100%;background:rgba(0,0,0,0.4);border:1px solid var(--border);
+  border-radius:3px;padding:8px 12px;color:var(--text);font-family:var(--font-mono);
+  font-size:12px;outline:none;transition:border-color .2s;}
+.form-input:focus{border-color:var(--neon);}
+.form-input::placeholder{color:var(--text3);}
+select.form-input option{background:var(--bg3);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+
+.toggle-group{display:flex;flex-wrap:wrap;gap:8px;}
+.toggle{display:flex;align-items:center;gap:6px;cursor:pointer;padding:5px 10px;
+  border:1px solid var(--border);border-radius:2px;font-size:11px;
+  color:var(--text2);transition:all .2s;font-family:var(--font-mono);}
+.toggle input{display:none;}
+.toggle:has(input:checked){border-color:var(--neon);color:var(--neon);background:rgba(0,200,255,0.08);}
+.toggle-dot{width:8px;height:8px;border-radius:50%;border:1px solid currentColor;}
+.toggle:has(input:checked) .toggle-dot{background:currentColor;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:8px 16px;border-radius:3px;
+  font-family:var(--font-ui);font-weight:600;font-size:13px;cursor:pointer;
+  transition:all .2s;border:1px solid;letter-spacing:.5px;}
+.btn-primary{background:rgba(0,200,255,0.1);border-color:var(--neon);color:var(--neon);}
+.btn-primary:hover{background:rgba(0,200,255,0.2);box-shadow:0 0 20px rgba(0,200,255,0.2);}
+.btn-green{background:rgba(0,255,136,0.08);border-color:var(--green);color:var(--green);}
+.btn-green:hover{background:rgba(0,255,136,0.15);}
+.btn-sm{padding:5px 10px;font-size:11px;}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+
+/* OUTPUT */
+.output-block{background:rgba(0,0,0,0.5);border:1px solid var(--border2);border-radius:3px;
+  padding:12px;margin-top:12px;position:relative;}
+.output-block pre{font-family:var(--font-mono);font-size:11px;color:var(--green);
+  white-space:pre-wrap;word-break:break-all;line-height:1.7;}
+.output-label{font-size:9px;color:var(--text3);letter-spacing:3px;margin-bottom:8px;
+  font-family:var(--font-mono);}
+.copy-btn{position:absolute;top:8px;right:8px;background:rgba(0,200,255,0.1);
+  border:1px solid var(--border);border-radius:2px;padding:3px 8px;color:var(--neon);
+  font-size:10px;cursor:pointer;font-family:var(--font-mono);transition:all .2s;}
+.copy-btn:hover{background:rgba(0,200,255,0.2);}
+.copy-btn.copied{color:var(--green);border-color:var(--green);}
+
+/* WARNING */
+.warning-box{background:rgba(255,140,0,0.08);border:1px solid rgba(255,140,0,0.3);
+  border-radius:3px;padding:10px 14px;margin-top:12px;display:flex;align-items:flex-start;gap:10px;}
+.warning-icon{color:var(--orange);font-size:16px;flex-shrink:0;margin-top:1px;}
+.warning-text{font-size:11px;color:rgba(255,200,100,0.8);font-family:var(--font-mono);line-height:1.5;}
+
+/* RIGHT PANEL */
+#right{grid-area:right;border-left:1px solid var(--border);background:var(--panel2);
+  backdrop-filter:blur(20px);overflow-y:auto;padding:12px;}
+
+.right-section{margin-bottom:16px;}
+.right-title{font-size:9px;letter-spacing:3px;color:var(--text3);text-transform:uppercase;
+  font-family:var(--font-mono);margin-bottom:10px;padding-bottom:6px;
+  border-bottom:1px solid var(--border);}
+
+.feed-item{padding:8px;border-radius:3px;margin-bottom:6px;
+  background:rgba(255,255,255,0.02);border:1px solid var(--border);position:relative;
+  overflow:hidden;cursor:default;transition:border-color .2s;}
+.feed-item:hover{border-color:rgba(0,200,255,0.3);}
+.feed-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--neon);}
+.feed-item.green::before{background:var(--green);}
+.feed-item.red::before{background:var(--red);}
+.feed-item.orange::before{background:var(--orange);}
+.feed-time{font-size:9px;color:var(--text3);font-family:var(--font-mono);}
+.feed-msg{font-size:11px;color:var(--text);margin-top:2px;line-height:1.4;}
+.feed-tag{display:inline-block;font-size:9px;padding:1px 5px;border-radius:1px;
+  background:rgba(0,200,255,0.08);color:var(--neon);font-family:var(--font-mono);margin-top:3px;}
+
+.preset-item{padding:7px 10px;border:1px solid var(--border);border-radius:2px;
+  margin-bottom:5px;cursor:pointer;transition:all .2s;font-size:11px;
+  color:var(--text2);font-family:var(--font-mono);display:flex;align-items:center;gap:6px;}
+.preset-item:hover{border-color:var(--neon);color:var(--neon);background:rgba(0,200,255,0.05);}
+.preset-dot{width:5px;height:5px;border-radius:50%;background:var(--neon);flex-shrink:0;}
+
+/* CONSOLE */
+#console-panel{grid-area:console;border-top:1px solid var(--border);background:var(--panel2);
+  backdrop-filter:blur(20px);padding:0;display:flex;flex-direction:column;overflow:hidden;}
+.console-header{display:flex;align-items:center;gap:12px;padding:6px 16px;
+  border-bottom:1px solid var(--border);flex-shrink:0;}
+.console-tab{font-size:11px;color:var(--text3);cursor:pointer;padding:3px 8px;
+  border-radius:2px;transition:all .2s;font-family:var(--font-mono);letter-spacing:.5px;}
+.console-tab.active{color:var(--neon);background:rgba(0,200,255,0.08);}
+.console-prompt{font-family:var(--font-mono);font-size:10px;color:var(--text3);margin-left:auto;}
+.console-body{flex:1;overflow-y:auto;padding:10px 16px;}
+.console-line{display:flex;gap:10px;margin-bottom:4px;align-items:flex-start;}
+.console-ts{font-family:var(--font-mono);font-size:9px;color:var(--text3);flex-shrink:0;margin-top:1px;}
+.console-msg{font-family:var(--font-mono);font-size:11px;color:var(--text2);line-height:1.4;}
+.console-msg.neon{color:var(--neon);}
+.console-msg.green{color:var(--green);}
+.console-msg.orange{color:var(--orange);}
+.console-msg.red{color:var(--red);}
+
+/* MODAL */
+#modal-overlay{position:fixed;inset:0;z-index:1000;background:rgba(2,6,14,0.97);
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px);}
+#modal{width:580px;max-width:95vw;background:var(--bg3);border:1px solid var(--neon);
+  border-radius:6px;padding:0;overflow:hidden;box-shadow:0 0 60px rgba(0,200,255,0.15);}
+.modal-header{padding:24px 28px 20px;border-bottom:1px solid var(--border);
+  background:linear-gradient(135deg,rgba(0,200,255,0.05),rgba(0,255,136,0.03));}
+.modal-logo{font-family:var(--font-display);font-weight:900;font-size:26px;
+  background:linear-gradient(135deg,var(--neon),var(--green));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;}
+.modal-subtitle{font-size:11px;color:var(--text3);letter-spacing:3px;margin-top:2px;
+  font-family:var(--font-mono);}
+.modal-title{font-size:15px;color:var(--text);margin-top:12px;font-weight:600;}
+.modal-body{padding:24px 28px;}
+.modal-section{margin-bottom:18px;}
+.modal-section-title{font-size:10px;letter-spacing:3px;color:var(--neon);
+  text-transform:uppercase;font-family:var(--font-mono);margin-bottom:10px;}
+.restriction{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px;
+  padding:7px 10px;background:rgba(255,51,102,0.05);border-left:2px solid rgba(255,51,102,0.4);
+  border-radius:0 3px 3px 0;}
+.restriction-icon{color:var(--red);font-size:13px;flex-shrink:0;margin-top:1px;}
+.restriction-text{font-size:11px;color:rgba(255,150,170,0.8);font-family:var(--font-mono);}
+.modal-agree{display:flex;align-items:flex-start;gap:12px;padding:14px;
+  background:rgba(0,255,136,0.04);border:1px solid rgba(0,255,136,0.15);border-radius:4px;
+  cursor:pointer;margin-bottom:16px;}
+.modal-agree input[type=checkbox]{display:none;}
+.check-box{width:18px;height:18px;border:1px solid var(--green);border-radius:3px;
+  flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;
+  transition:all .2s;background:transparent;}
+.modal-agree:has(input:checked) .check-box{background:var(--green);}
+.modal-agree:has(input:checked) .check-box::after{content:'✓';color:#000;font-size:12px;font-weight:700;}
+.agree-text{font-size:12px;color:var(--text2);line-height:1.5;font-family:var(--font-mono);}
+#enter-btn{width:100%;padding:13px;background:linear-gradient(135deg,rgba(0,200,255,0.15),rgba(0,255,136,0.08));
+  border:1px solid var(--neon);border-radius:4px;color:var(--neon);
+  font-family:var(--font-display);font-weight:700;font-size:15px;letter-spacing:2px;
+  cursor:pointer;transition:all .3s;opacity:.4;pointer-events:none;}
+#enter-btn.ready{opacity:1;pointer-events:all;}
+#enter-btn.ready:hover{background:linear-gradient(135deg,rgba(0,200,255,0.25),rgba(0,255,136,0.15));
+  box-shadow:0 0 30px rgba(0,200,255,0.2);}
+
+/* REGEX */
+.regex-editor{background:rgba(0,0,0,0.6);border:1px solid var(--border);border-radius:3px;
+  padding:10px;font-family:var(--font-mono);font-size:12px;color:var(--green);
+  min-height:60px;outline:none;width:100%;resize:vertical;}
+.regex-test{background:rgba(0,0,0,0.4);border:1px solid var(--border);border-radius:3px;
+  padding:10px;font-family:var(--font-mono);font-size:12px;color:var(--text);
+  min-height:80px;outline:none;width:100%;resize:vertical;margin-top:10px;}
+.match-highlight{background:rgba(0,255,136,0.2);color:var(--green);border-radius:2px;}
+.regex-result{font-family:var(--font-mono);font-size:11px;padding:8px 12px;
+  background:rgba(0,0,0,0.3);border:1px solid var(--border2);border-radius:3px;margin-top:8px;}
+.match-count{color:var(--green);font-size:13px;font-weight:700;}
+
+/* IOC */
+.ioc-textarea{width:100%;min-height:120px;background:rgba(0,0,0,0.5);
+  border:1px solid var(--border);border-radius:3px;padding:10px;
+  font-family:var(--font-mono);font-size:11px;color:var(--text);resize:vertical;outline:none;}
+.ioc-textarea:focus{border-color:var(--neon);}
+.ioc-results{margin-top:14px;}
+.ioc-category{margin-bottom:14px;}
+.ioc-cat-header{display:flex;align-items:center;justify-content:space-between;
+  padding:6px 12px;background:rgba(0,200,255,0.06);border:1px solid var(--border);
+  border-radius:3px 3px 0 0;}
+.ioc-cat-title{font-size:11px;color:var(--neon);font-family:var(--font-mono);letter-spacing:1px;}
+.ioc-cat-count{font-size:10px;color:var(--text3);font-family:var(--font-mono);}
+.ioc-items{background:rgba(0,0,0,0.4);border:1px solid var(--border);border-top:none;
+  border-radius:0 0 3px 3px;padding:8px;}
+.ioc-item{font-family:var(--font-mono);font-size:11px;color:var(--text);padding:3px 0;
+  border-bottom:1px solid rgba(255,255,255,0.04);display:flex;align-items:center;gap:8px;}
+.ioc-item:last-child{border-bottom:none;}
+.ioc-type{font-size:8px;padding:1px 5px;border-radius:1px;background:rgba(0,200,255,0.08);
+  color:var(--neon);flex-shrink:0;}
+
+/* HISTORY */
+.history-item{padding:10px 12px;border:1px solid var(--border);border-radius:3px;
+  margin-bottom:8px;cursor:pointer;transition:all .2s;}
+.history-item:hover{border-color:var(--neon);background:rgba(0,200,255,0.03);}
+.history-module{font-size:9px;color:var(--neon);font-family:var(--font-mono);letter-spacing:2px;}
+.history-preview{font-size:11px;color:var(--text2);font-family:var(--font-mono);
+  margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.history-time{font-size:9px;color:var(--text3);font-family:var(--font-mono);margin-top:3px;}
+.history-tags{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;}
+.history-tag{font-size:8px;padding:1px 5px;background:rgba(255,255,255,0.04);
+  color:var(--text3);border-radius:1px;font-family:var(--font-mono);}
+
+/* DIVIDER */
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0;}
+
+/* SCROLLABLE TABS */
+.tab-bar{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px;}
+.tab{padding:8px 16px;font-size:12px;color:var(--text3);cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .2s;font-family:var(--font-mono);}
+.tab.active{color:var(--neon);border-bottom-color:var(--neon);}
+.tab:hover{color:var(--text);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+
+/* Command palette */
+#cmd-palette{position:fixed;inset:0;z-index:500;background:rgba(2,6,14,0.9);
+  display:none;align-items:flex-start;justify-content:center;padding-top:15vh;}
+#cmd-palette.open{display:flex;}
+#cmd-box{width:500px;max-width:95vw;background:var(--bg3);border:1px solid var(--neon);
+  border-radius:6px;overflow:hidden;}
+#cmd-input{width:100%;background:transparent;border:none;padding:14px 18px;
+  font-family:var(--font-mono);font-size:14px;color:var(--text);outline:none;}
+.cmd-divider{height:1px;background:var(--border);}
+.cmd-item{padding:10px 18px;cursor:pointer;font-size:12px;color:var(--text2);
+  font-family:var(--font-mono);display:flex;align-items:center;gap:10px;transition:all .2s;}
+.cmd-item:hover{background:rgba(0,200,255,0.08);color:var(--neon);}
+.cmd-key{margin-left:auto;font-size:10px;color:var(--text3);}
+
+/* Tooltip */
+.has-tip{position:relative;}
+.has-tip:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);
+  left:50%;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--border);
+  padding:4px 8px;font-size:10px;color:var(--text2);border-radius:3px;white-space:nowrap;
+  font-family:var(--font-mono);z-index:100;}
+
+/* Responsive tweaks */
+@media(max-width:900px){
+  #app{grid-template-columns:180px 1fr;grid-template-areas:"hdr hdr" "side main" "side console";}
+  #right{display:none;}
+}
+</style>
+</head>
+<body>
+
+<!-- AUTH MODAL -->
+<div id="modal-overlay">
+  <div id="modal">
+    <div class="modal-header">
+      <div class="modal-logo">KONGSEC</div>
+      <div class="modal-subtitle">FREE RECON COMMAND CENTER</div>
+      <div class="modal-title">⚠ Authorization & Acceptable Use Agreement</div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section">
+        <div class="modal-section-title">This Tool Does NOT Generate:</div>
+        <div class="restriction"><span class="restriction-icon">✗</span><span class="restriction-text">Exploit code or attack payloads</span></div>
+        <div class="restriction"><span class="restriction-icon">✗</span><span class="restriction-text">Malware, shellcode, or backdoors</span></div>
+        <div class="restriction"><span class="restriction-icon">✗</span><span class="restriction-text">Credential harvesting queries</span></div>
+        <div class="restriction"><span class="restriction-icon">✗</span><span class="restriction-text">Mass harassment or abuse automation</span></div>
+        <div class="restriction"><span class="restriction-icon">✗</span><span class="restriction-text">Mass reporting or spam tools</span></div>
+        <div class="restriction"><span class="restriction-icon">✗</span><span class="restriction-text">Real-time scanning or live API calls</span></div>
+      </div>
+      <label class="modal-agree">
+        <input type="checkbox" id="agree-check"/>
+        <div class="check-box"></div>
+        <div class="agree-text">I confirm I am using this tool for authorized security research, bug bounty hunting within scope, or defensive threat intelligence. I will not use generated queries to harm, harass, exploit, or conduct unauthorized access against any system, person, or organization. I accept full responsibility for my actions.</div>
+      </label>
+      <button id="enter-btn" onclick="enterApp()">◈ ENTER COMMAND CENTER</button>
+    </div>
+  </div>
+</div>
+
+<!-- COMMAND PALETTE -->
+<div id="cmd-palette">
+  <div id="cmd-box">
+    <input id="cmd-input" placeholder="⌘ Type a command or module name..." oninput="filterCmds(this.value)" onkeydown="cmdKey(event)"/>
+    <div class="cmd-divider"></div>
+    <div id="cmd-list">
+      <div class="cmd-item" onclick="switchModule('dashboard')">◈ Dashboard<span class="cmd-key">HOME</span></div>
+      <div class="cmd-item" onclick="switchModule('urlscan')">◎ URLScan Query Builder<span class="cmd-key">1</span></div>
+      <div class="cmd-item" onclick="switchModule('dork')">◎ Google Dork Generator<span class="cmd-key">2</span></div>
+      <div class="cmd-item" onclick="switchModule('virustotal')">◎ VirusTotal Query Builder<span class="cmd-key">3</span></div>
+      <div class="cmd-item" onclick="switchModule('shodan')">◎ Shodan Query Builder<span class="cmd-key">4</span></div>
+      <div class="cmd-item" onclick="switchModule('regex')">◎ Regex Utility<span class="cmd-key">5</span></div>
+      <div class="cmd-item" onclick="switchModule('ioc')">◎ IOC Extractor<span class="cmd-key">6</span></div>
+      <div class="cmd-item" onclick="switchModule('history')">◎ Query History<span class="cmd-key">H</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <!-- HEADER -->
+  <div id="header">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 32 32" fill="none">
+          <polygon points="16,2 28,9 28,23 16,30 4,23 4,9" stroke="#00c8ff" stroke-width="1.5" fill="rgba(0,200,255,0.05)"/>
+          <polygon points="16,8 22,11.5 22,18.5 16,22 10,18.5 10,11.5" stroke="#00ff88" stroke-width="1" fill="rgba(0,255,136,0.05)"/>
+          <circle cx="16" cy="16" r="3" fill="#00c8ff"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">KONGSEC</div>
+        <div class="logo-sub">FREE RECON COMMAND CENTER</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <div class="badge live">● LIVE</div>
+      <div class="badge free">FREE MODE</div>
+      <div class="badge safe">SAFE MODE</div>
+      <div class="badge static">STATIC</div>
+    </div>
+    <div class="header-time" id="clock">--:--:-- UTC</div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div style="padding:12px 16px 6px;border-bottom:1px solid var(--border);margin-bottom:4px;">
+      <div style="font-size:9px;color:var(--text3);font-family:var(--font-mono);letter-spacing:2px;">MODULES</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-item active" onclick="switchModule('dashboard')" data-m="dashboard">
+        <svg class="icon" viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6" height="6" rx="1"/><rect x="9" y="1" width="6" height="6" rx="1"/><rect x="1" y="9" width="6" height="6" rx="1"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="switchModule('urlscan')" data-m="urlscan">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 2v6l3 3"/></svg>
+        URLScan Builder
+        <span class="nav-badge">FREE</span>
+      </div>
+      <div class="nav-item" onclick="switchModule('dork')" data-m="dork">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="4"/><path d="M10 10l4 4"/></svg>
+        Google Dork Gen
+      </div>
+      <div class="nav-item" onclick="switchModule('virustotal')" data-m="virustotal">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1l6 4v6l-6 4-6-4V5z"/><path d="M8 5v6M5 6.5l3-1.5 3 1.5"/></svg>
+        VirusTotal QB
+      </div>
+      <div class="nav-item" onclick="switchModule('shodan')" data-m="shodan">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="4" width="14" height="8" rx="1"/><path d="M4 4V2M8 4V2M12 4V2M4 12v2M8 12v2M12 12v2"/></svg>
+        Shodan Builder
+      </div>
+      <div class="nav-item" onclick="switchModule('regex')" data-m="regex">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4h10M3 8h7M3 12h4"/><circle cx="12" cy="10" r="3"/></svg>
+        Regex Utility
+      </div>
+      <div class="nav-item" onclick="switchModule('ioc')" data-m="ioc">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="12" height="12" rx="1"/><path d="M5 6l2 2 4-4"/><path d="M5 11h6"/></svg>
+        IOC Extractor
+      </div>
+      <div class="nav-item" onclick="switchModule('history')" data-m="history">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M8 4v4l3 2"/></svg>
+        Query History
+      </div>
+    </div>
+    <div class="auth-indicator">
+      <span class="auth-dot"></span>
+      <span class="auth-text">AUTHORIZED MODE</span>
+      <div style="font-size:9px;color:var(--text3);margin-top:4px;font-family:var(--font-mono);">Zero backend · Zero API · Safe only</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+    <!-- DASHBOARD -->
+    <div class="module-view active" id="view-dashboard">
+      <div class="panel" id="map-panel">
+        <div class="panel-header">
+          <div class="panel-title"><span class="title-icon">🌐</span> Global Threat Overview</div>
+          <div style="font-size:10px;color:var(--text3);font-family:var(--font-mono);">MOCK DATA — ILLUSTRATIVE ONLY</div>
+        </div>
+        <div id="world-map">
+          <svg viewBox="0 0 900 400" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+            <!-- Simplified world map paths -->
+            <g fill="rgba(0,200,255,0.06)" stroke="rgba(0,200,255,0.2)" stroke-width="0.5">
+              <!-- North America -->
+              <path d="M80,80 L200,70 L220,100 L210,150 L180,180 L150,190 L120,170 L90,140 Z"/>
+              <!-- South America -->
+              <path d="M150,200 L200,195 L210,250 L190,310 L160,320 L140,280 L135,230 Z"/>
+              <!-- Europe -->
+              <path d="M380,60 L460,55 L470,90 L450,110 L400,115 L375,90 Z"/>
+              <!-- Africa -->
+              <path d="M390,120 L460,115 L475,180 L460,260 L420,280 L385,250 L375,180 Z"/>
+              <!-- Asia -->
+              <path d="M470,50 L680,45 L710,100 L690,160 L630,180 L560,170 L490,140 L465,100 Z"/>
+              <!-- Australia -->
+              <path d="M640,230 L730,225 L750,280 L720,310 L660,300 L635,265 Z"/>
+              <!-- UK/Islands -->
+              <path d="M355,65 L370,60 L372,80 L360,82 Z"/>
+            </g>
+          </svg>
+          <div class="map-pulse mp1"></div>
+          <div class="map-pulse mp2"></div>
+          <div class="map-pulse mp3"></div>
+          <div class="map-pulse mp4"></div>
+          <div class="map-pulse mp5"></div>
+        </div>
+        <div class="map-stats">
+          <div class="map-stat"><div class="map-stat-val" id="stat1">0</div><div class="map-stat-lbl">QUERIES BUILT</div></div>
+          <div class="map-stat"><div class="map-stat-val" style="color:var(--green)">6</div><div class="map-stat-lbl">MODULES READY</div></div>
+          <div class="map-stat"><div class="map-stat-val" style="color:var(--orange)">0</div><div class="map-stat-lbl">HISTORY ITEMS</div></div>
+          <div class="map-stat"><div class="map-stat-val" style="color:var(--neon)">FREE</div><div class="map-stat-lbl">PLAN TIER</div></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">⚡ Quick Start</div></div>
+          <div class="panel-body">
+            <p style="font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.6;">Select a module from the sidebar or use <code style="color:var(--neon);background:rgba(0,200,255,0.08);padding:1px 5px;border-radius:2px;">Ctrl+K</code> to open the command palette.</p>
+            <div class="btn-group">
+              <button class="btn btn-primary btn-sm" onclick="switchModule('urlscan')">→ URLScan</button>
+              <button class="btn btn-green btn-sm" onclick="switchModule('dork')">→ Dork Gen</button>
+              <button class="btn btn-sm" style="border-color:var(--text3);color:var(--text3)" onclick="switchModule('ioc')">→ IOC Extract</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">ℹ Platform Notes</div></div>
+          <div class="panel-body">
+            <p style="font-size:11px;color:var(--text2);line-height:1.7;font-family:var(--font-mono);">
+              ✓ 100% static — no backend<br>
+              ✓ No API keys required<br>
+              ✓ All processing local/browser<br>
+              ✓ History stored in localStorage<br>
+              ✓ Safe queries only
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- URLSCAN MODULE -->
+    <div class="module-view" id="view-urlscan">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">⏱ URLScan.io Query Builder</div>
+          <span style="font-size:10px;color:var(--green);font-family:var(--font-mono);">FREE PLAN COMPATIBLE</span>
+        </div>
+        <div class="panel-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Target Domain</label>
+              <input class="form-input" id="us-domain" placeholder="example.com" oninput="checkRisky(this)"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Brand Name</label>
+              <input class="form-input" id="us-brand" placeholder="Example Corp"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Optional Keywords (comma separated)</label>
+            <input class="form-input" id="us-keywords" placeholder="login, panel, admin"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Query Filters</label>
+            <div class="toggle-group">
+              <label class="toggle"><input type="checkbox" id="us-subdomains" checked/><div class="toggle-dot"></div>Include Subdomains</label>
+              <label class="toggle"><input type="checkbox" id="us-nophishing"/><div class="toggle-dot"></div>Exclude Known Phishing</label>
+              <label class="toggle"><input type="checkbox" id="us-page-title" checked/><div class="toggle-dot"></div>Title Match</label>
+              <label class="toggle"><input type="checkbox" id="us-filename"/><div class="toggle-dot"></div>Filename Match</label>
+            </div>
+          </div>
+          <div id="us-warning" style="display:none"></div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="buildURLScan()">⟳ Generate Queries</button>
+            <button class="btn btn-sm" style="border-color:var(--text3);color:var(--text3)" onclick="clearOutput('us-output')">✕ Clear</button>
+          </div>
+          <div id="us-output"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DORK MODULE -->
+    <div class="module-view" id="view-dork">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">🔍 Google Dork Generator</div>
+          <span style="font-size:10px;color:var(--orange);font-family:var(--font-mono);">SCOPE-LOCKED</span>
+        </div>
+        <div class="panel-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Target Domain (required)</label>
+              <input class="form-input" id="dk-domain" placeholder="example.com"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Scope Type</label>
+              <select class="form-input" id="dk-scope">
+                <option value="site">site: (exact domain)</option>
+                <option value="subdomain">Include subdomains</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Dork Categories</label>
+            <div class="toggle-group">
+              <label class="toggle"><input type="checkbox" id="dk-files" checked/><div class="toggle-dot"></div>File Discovery</label>
+              <label class="toggle"><input type="checkbox" id="dk-paths" checked/><div class="toggle-dot"></div>Path Discovery</label>
+              <label class="toggle"><input type="checkbox" id="dk-tech"/><div class="toggle-dot"></div>Tech Fingerprint</label>
+              <label class="toggle"><input type="checkbox" id="dk-exposed"/><div class="toggle-dot"></div>Exposed Panels</label>
+              <label class="toggle"><input type="checkbox" id="dk-opendir"/><div class="toggle-dot"></div>Open Directories</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">File Extensions</label>
+            <div class="toggle-group">
+              <label class="toggle"><input type="checkbox" id="dk-pdf" checked/><div class="toggle-dot"></div>PDF</label>
+              <label class="toggle"><input type="checkbox" id="dk-xls" checked/><div class="toggle-dot"></div>XLS/XLSX</label>
+              <label class="toggle"><input type="checkbox" id="dk-txt"/><div class="toggle-dot"></div>TXT</label>
+              <label class="toggle"><input type="checkbox" id="dk-xml"/><div class="toggle-dot"></div>XML</label>
+              <label class="toggle"><input type="checkbox" id="dk-json"/><div class="toggle-dot"></div>JSON</label>
+              <label class="toggle"><input type="checkbox" id="dk-log"/><div class="toggle-dot"></div>LOG</label>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="buildDorks()">⟳ Generate Dorks</button>
+            <button class="btn btn-sm" style="border-color:var(--text3);color:var(--text3)" onclick="clearOutput('dk-output')">✕ Clear</button>
+          </div>
+          <div id="dk-output"></div>
+          <div style="margin-top:12px;padding:8px 12px;background:rgba(0,200,255,0.04);border:1px solid var(--border);border-radius:3px;">
+            <p style="font-size:10px;color:var(--text3);font-family:var(--font-mono);">⚠ All dorks enforce site: operator. No credential dorks. No database dumps. Defensive recon only.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIRUSTOTAL MODULE -->
+    <div class="module-view" id="view-virustotal">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">🦠 VirusTotal Query Builder</div>
+          <span style="font-size:10px;color:var(--neon);font-family:var(--font-mono);">TEXT ONLY · NO API</span>
+        </div>
+        <div class="panel-body">
+          <div class="tab-bar">
+            <div class="tab active" onclick="switchTab(this,'vt-tab','vt-domain-tab')">Domain</div>
+            <div class="tab" onclick="switchTab(this,'vt-tab','vt-ip-tab')">IP Address</div>
+            <div class="tab" onclick="switchTab(this,'vt-tab','vt-hash-tab')">Hash/Content</div>
+          </div>
+          <div id="vt-domain-tab" class="tab-content active">
+            <div class="form-group">
+              <label class="form-label">Domain</label>
+              <input class="form-input" id="vt-domain" placeholder="example.com"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Brand/Content Keyword (optional)</label>
+              <input class="form-input" id="vt-brand" placeholder="Brand Name"/>
+            </div>
+            <div class="toggle-group" style="margin-bottom:14px;">
+              <label class="toggle"><input type="checkbox" id="vt-positives"/><div class="toggle-dot"></div>Flag positives only</label>
+              <label class="toggle"><input type="checkbox" id="vt-recent"/><div class="toggle-dot"></div>Recent submissions</label>
+            </div>
+          </div>
+          <div id="vt-ip-tab" class="tab-content">
+            <div class="form-group">
+              <label class="form-label">IP Address</label>
+              <input class="form-input" id="vt-ip" placeholder="1.2.3.4"/>
+            </div>
+          </div>
+          <div id="vt-hash-tab" class="tab-content">
+            <div class="form-group">
+              <label class="form-label">Content Keyword / Hash Fragment</label>
+              <input class="form-input" id="vt-hash" placeholder="malware-family-name or partial hash"/>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="buildVT()">⟳ Generate Queries</button>
+            <button class="btn btn-sm" style="border-color:var(--text3);color:var(--text3)" onclick="clearOutput('vt-output')">✕ Clear</button>
+          </div>
+          <div id="vt-output"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHODAN MODULE -->
+    <div class="module-view" id="view-shodan">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">📡 Shodan Query Builder</div>
+          <span style="font-size:10px;color:var(--green);font-family:var(--font-mono);">FREE-FRIENDLY</span>
+        </div>
+        <div class="panel-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Hostname / Domain</label>
+              <input class="form-input" id="sh-host" placeholder="example.com"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Organization Name</label>
+              <input class="form-input" id="sh-org" placeholder="Company Inc"/>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">IP Range (CIDR)</label>
+              <input class="form-input" id="sh-cidr" placeholder="192.168.1.0/24"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">ASN Number</label>
+              <input class="form-input" id="sh-asn" placeholder="AS12345"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Search Filters</label>
+            <div class="toggle-group">
+              <label class="toggle"><input type="checkbox" id="sh-ssl" checked/><div class="toggle-dot"></div>SSL Certificate</label>
+              <label class="toggle"><input type="checkbox" id="sh-http"/><div class="toggle-dot"></div>HTTP Title</label>
+              <label class="toggle"><input type="checkbox" id="sh-port"/><div class="toggle-dot"></div>Port Filter</label>
+              <label class="toggle"><input type="checkbox" id="sh-product"/><div class="toggle-dot"></div>Product</label>
+            </div>
+          </div>
+          <div id="sh-extra" style="display:none;">
+            <div class="form-row" style="margin-top:10px;">
+              <div class="form-group">
+                <label class="form-label">Port</label>
+                <input class="form-input" id="sh-port-val" placeholder="443"/>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Product Name</label>
+                <input class="form-input" id="sh-product-val" placeholder="nginx"/>
+              </div>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="buildShodan()">⟳ Generate Queries</button>
+            <button class="btn btn-sm" style="border-color:var(--text3);color:var(--text3)" onclick="clearOutput('sh-output')">✕ Clear</button>
+          </div>
+          <div id="sh-output"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REGEX MODULE -->
+    <div class="module-view" id="view-regex">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">⚙ Regex Utility</div>
+          <span style="font-size:10px;color:var(--neon);font-family:var(--font-mono);">SECURITY PRESETS</span>
+        </div>
+        <div class="panel-body">
+          <div class="form-group">
+            <label class="form-label">Preset Patterns</label>
+            <div class="toggle-group">
+              <label class="toggle" onclick="loadPreset('jwt')"><input type="radio" name="preset"/><div class="toggle-dot"></div>JWT Token</label>
+              <label class="toggle" onclick="loadPreset('url')"><input type="radio" name="preset"/><div class="toggle-dot"></div>URL</label>
+              <label class="toggle" onclick="loadPreset('email')"><input type="radio" name="preset"/><div class="toggle-dot"></div>Email</label>
+              <label class="toggle" onclick="loadPreset('ipv4')"><input type="radio" name="preset"/><div class="toggle-dot"></div>IPv4</label>
+              <label class="toggle" onclick="loadPreset('md5')"><input type="radio" name="preset"/><div class="toggle-dot"></div>MD5 Hash</label>
+              <label class="toggle" onclick="loadPreset('sha256')"><input type="radio" name="preset"/><div class="toggle-dot"></div>SHA256</label>
+              <label class="toggle" onclick="loadPreset('redact-email')"><input type="radio" name="preset"/><div class="toggle-dot"></div>Redact Email</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pattern (PCRE)</label>
+            <textarea class="regex-editor" id="regex-pattern" placeholder="Enter or select a regex pattern..."></textarea>
+          </div>
+          <div id="regex-explanation" style="display:none;padding:8px 12px;background:rgba(0,200,255,0.04);border:1px solid var(--border);border-radius:3px;margin-bottom:10px;">
+            <div style="font-size:9px;color:var(--neon);letter-spacing:2px;margin-bottom:4px;font-family:var(--font-mono);">EXPLANATION</div>
+            <div id="regex-explain-text" style="font-size:11px;color:var(--text2);font-family:var(--font-mono);line-height:1.6;"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Test Input</label>
+            <textarea class="regex-test" id="regex-test-input" placeholder="Paste text to test the pattern..." oninput="runRegex()"></textarea>
+          </div>
+          <div id="regex-result" style="display:none;" class="regex-result">
+            <span id="regex-match-count" class="match-count">0</span> <span style="color:var(--text2);font-size:11px;">matches found</span>
+            <div id="regex-matches" style="margin-top:8px;font-size:11px;color:var(--text2);line-height:1.7;font-family:var(--font-mono);max-height:100px;overflow-y:auto;"></div>
+          </div>
+          <div id="regex-formats" style="display:none;margin-top:12px;">
+            <div style="font-size:9px;color:var(--text3);letter-spacing:2px;font-family:var(--font-mono);margin-bottom:8px;">FORMAT VARIANTS</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+              <div>
+                <div style="font-size:9px;color:var(--green);font-family:var(--font-mono);margin-bottom:4px;">JAVASCRIPT</div>
+                <div id="fmt-js" class="output-block"><pre></pre></div>
+              </div>
+              <div>
+                <div style="font-size:9px;color:var(--green);font-family:var(--font-mono);margin-bottom:4px;">PYTHON</div>
+                <div id="fmt-py" class="output-block"><pre></pre></div>
+              </div>
+              <div>
+                <div style="font-size:9px;color:var(--green);font-family:var(--font-mono);margin-bottom:4px;">PCRE</div>
+                <div id="fmt-pcre" class="output-block"><pre></pre></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IOC MODULE -->
+    <div class="module-view" id="view-ioc">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">🔎 IOC Extractor</div>
+          <span style="font-size:10px;color:var(--neon);font-family:var(--font-mono);">LOCAL ONLY · NO APIs</span>
+        </div>
+        <div class="panel-body">
+          <div class="form-group">
+            <label class="form-label">Paste Text (Report, Log, Email, etc.)</label>
+            <textarea class="ioc-textarea" id="ioc-input" placeholder="Paste any security report, threat intelligence, log data, or email containing indicators of compromise...
+
+The extractor will identify: URLs, Domains, IP addresses (IPv4/IPv6), MD5/SHA1/SHA256 hashes, CVE IDs, Email addresses"></textarea>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="extractIOC()">⟳ Extract IOCs</button>
+            <button class="btn btn-green" onclick="exportIOC('json')">↓ JSON</button>
+            <button class="btn btn-green" onclick="exportIOC('csv')">↓ CSV</button>
+            <button class="btn btn-sm" style="border-color:var(--text3);color:var(--text3)" onclick="document.getElementById('ioc-input').value='';document.getElementById('ioc-results').innerHTML=''">✕ Clear</button>
+          </div>
+          <div id="ioc-results" class="ioc-results"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY MODULE -->
+    <div class="module-view" id="view-history">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">🕐 Query History</div>
+          <div class="btn-group" style="margin:0;">
+            <button class="btn btn-sm btn-green" onclick="exportHistory('json')">↓ Export JSON</button>
+            <button class="btn btn-sm" style="border-color:var(--red);color:var(--red)" onclick="clearHistory()">✕ Clear All</button>
+          </div>
+        </div>
+        <div class="panel-body" id="history-list">
+          <p style="color:var(--text3);font-size:12px;font-family:var(--font-mono);text-align:center;padding:30px 0;">No queries yet. Build some queries to see history here.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div id="right">
+    <div class="right-section">
+      <div class="right-title">◈ Intel Feed (Mock)</div>
+      <div id="intel-feed"></div>
+    </div>
+    <div class="right-section">
+      <div class="right-title">⊕ Saved Presets</div>
+      <div class="preset-item" onclick="loadPresetDomain('example.com','Example Corp')"><div class="preset-dot"></div>Example Corp</div>
+      <div class="preset-item" onclick="loadPresetDomain('google.com','Google')"><div class="preset-dot" style="background:var(--green)"></div>Demo: google.com</div>
+      <div class="preset-item" onclick="loadPresetDomain('microsoft.com','Microsoft')"><div class="preset-dot" style="background:var(--orange)"></div>Demo: microsoft.com</div>
+    </div>
+    <div class="right-section">
+      <div class="right-title">⌨ Hotkeys</div>
+      <div style="font-size:10px;color:var(--text3);font-family:var(--font-mono);line-height:2;">
+        <div><span style="color:var(--neon)">Ctrl+K</span> → Command Palette</div>
+        <div><span style="color:var(--neon)">Esc</span> → Close / Back</div>
+        <div><span style="color:var(--neon)">1-6</span> → Switch Modules</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONSOLE -->
+  <div id="console-panel">
+    <div class="console-header">
+      <div class="console-tab active" onclick="switchConsoleTab(this,'tab-output')">OUTPUT</div>
+      <div class="console-tab" onclick="switchConsoleTab(this,'tab-log')">LOG</div>
+      <div class="console-tab" onclick="switchConsoleTab(this,'tab-info')">INFO</div>
+      <div class="console-prompt">KONGSEC STATIC v1.0.0 · NO BACKEND · CTRL+K FOR COMMANDS</div>
+    </div>
+    <div id="tab-output" class="console-body">
+      <div class="console-line"><span class="console-ts">INIT</span><span class="console-msg neon">KONGSEC Recon Command Center initialized</span></div>
+      <div class="console-line"><span class="console-ts">SYS</span><span class="console-msg green">All modules loaded. Static mode active.</span></div>
+      <div class="console-line"><span class="console-ts">SYS</span><span class="console-msg">No API keys required. No backend connected.</span></div>
+      <div class="console-line"><span class="console-ts">SYS</span><span class="console-msg">Safe query generation ready.</span></div>
+    </div>
+    <div id="tab-log" class="console-body" style="display:none;"></div>
+    <div id="tab-info" class="console-body" style="display:none;">
+      <div class="console-line"><span class="console-ts">INF</span><span class="console-msg neon">KONGSEC Free Recon Command Center</span></div>
+      <div class="console-line"><span class="console-ts">INF</span><span class="console-msg">Modules: URLScan · Google Dorks · VirusTotal · Shodan · Regex · IOC</span></div>
+      <div class="console-line"><span class="console-ts">INF</span><span class="console-msg green">Zero backend · Zero API · 100% static · GitHub Pages compatible</span></div>
+      <div class="console-line"><span class="console-ts">INF</span><span class="console-msg">Built for authorized bug bounty hunters and threat intelligence analysts</span></div>
+      <div class="console-line"><span class="console-ts">WARN</span><span class="console-msg orange">Authorized use only. No credential harvesting. No exploit generation.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- GRID BG / SCANLINE -->
+<div id="grid-bg"></div>
+<div id="scanline"></div>
+
+<script>
+/* ---- STATE ---- */
+let history_data = JSON.parse(localStorage.getItem('kongsec_history') || '[]');
+let currentModule = 'dashboard';
+let iocData = {};
+let queryCount = 0;
+
+/* ---- MODAL ---- */
+const agreeCheck = document.getElementById('agree-check');
+const enterBtn = document.getElementById('enter-btn');
+agreeCheck.addEventListener('change', () => {
+  enterBtn.classList.toggle('ready', agreeCheck.checked);
+});
+function enterApp() {
+  if (!agreeCheck.checked) return;
+  document.getElementById('modal-overlay').style.display = 'none';
+  log('SYS','Authorization confirmed. Welcome, researcher.','green');
+  updateStats();
+}
+
+/* ---- CLOCK ---- */
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getUTCHours()).padStart(2,'0');
+  const m = String(now.getUTCMinutes()).padStart(2,'0');
+  const s = String(now.getUTCSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = `${h}:${m}:${s} UTC`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ---- MODULE SWITCHING ---- */
+function switchModule(m) {
+  document.querySelectorAll('.module-view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + m)?.classList.add('active');
+  document.querySelector(`[data-m="${m}"]`)?.classList.add('active');
+  currentModule = m;
+  closePalette();
+  if (m === 'history') renderHistory();
+  log('NAV','Switched to module: ' + m.toUpperCase());
+}
+
+/* ---- TABS ---- */
+function switchTab(el, group, targetId) {
+  const parent = el.parentElement;
+  parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const container = parent.nextElementSibling?.parentElement || document.getElementById('view-virustotal');
+  // find all sibling tab-contents
+  const all = document.querySelectorAll(`[id^="${group.replace('vt-tab','')}"]`);
+  document.querySelectorAll('.tab-content').forEach(tc => {
+    if (tc.id && tc.id.startsWith('vt-')) tc.classList.remove('active');
+  });
+  document.getElementById(targetId)?.classList.add('active');
+}
+
+function switchConsoleTab(el, targetId) {
+  document.querySelectorAll('.console-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.console-body').forEach(b => b.style.display = 'none');
+  document.getElementById(targetId).style.display = '';
+}
+
+/* ---- LOG ---- */
+function log(ts, msg, cls='') {
+  const body = document.getElementById('tab-output');
+  const line = document.createElement('div');
+  line.className = 'console-line';
+  line.innerHTML = `<span class="console-ts">${ts}</span><span class="console-msg ${cls}">${msg}</span>`;
+  body.appendChild(line);
+  body.scrollTop = body.scrollHeight;
+}
+
+/* ---- RISKY KEYWORDS ---- */
+const RISKY = ['password','passwd','credential','exploit','dump','sqli','shell','payload','hack','leak','phish','c2','botnet','ransom'];
+function checkRisky(input) {
+  const val = input.value.toLowerCase();
+  const hit = RISKY.filter(k => val.includes(k));
+  if (hit.length > 0) {
+    input.style.borderColor = 'var(--orange)';
+    return true;
+  }
+  input.style.borderColor = '';
+  return false;
+}
+function showWarning(container, msg) {
+  const el = document.getElementById(container);
+  el.style.display = 'block';
+  el.innerHTML = `<div class="warning-box"><span class="warning-icon">⚠</span><span class="warning-text">${msg}</span></div>`;
+}
+
+/* ---- OUTPUT HELPERS ---- */
+function clearOutput(id) {
+  document.getElementById(id).innerHTML = '';
+}
+function renderOutputs(containerId, outputs, module, inputs) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+  outputs.forEach((q, i) => {
+    const block = document.createElement('div');
+    block.className = 'output-block';
+    block.innerHTML = `
+      <div class="output-label">${q.label || 'QUERY ' + (i+1)}</div>
+      <pre>${escHtml(q.query)}</pre>
+      <button class="copy-btn" onclick="copyText('${escAttr(q.query)}',this)">COPY</button>
+    `;
+    c.appendChild(block);
+  });
+  if (outputs.length > 1) {
+    const btn = document.createElement('div');
+    btn.className = 'btn-group';
+    btn.innerHTML = `
+      <button class="btn btn-sm btn-green" onclick="downloadAll('${module}')">↓ Download All</button>
+      <button class="btn btn-sm btn-primary" onclick="copyAll('${escAttr(containerId)}')">⎘ Copy All</button>
+    `;
+    c.appendChild(btn);
+  }
+  queryCount += outputs.length;
+  saveHistory({module, inputs, outputs, createdAt: new Date().toISOString(), tags: [module]});
+  updateStats();
+  log('GEN', `${outputs.length} ${module} quer${outputs.length>1?'ies':'y'} generated`, 'green');
+}
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escAttr(s){ return String(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ COPIED';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+function copyAll(containerId) {
+  const texts = [];
+  document.querySelectorAll(`#${containerId} pre`).forEach(p => texts.push(p.textContent));
+  navigator.clipboard.writeText(texts.join('\n\n'));
+}
+function downloadAll(module) {
+  const items = history_data.filter(h => h.module === module);
+  if (!items.length) return;
+  const last = items[items.length-1];
+  const text = last.outputs.map(o => o.label + '\n' + o.query).join('\n\n');
+  download(module + '-queries.txt', text);
+}
+function download(filename, text) {
+  const a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(text);
+  a.download = filename;
+  a.click();
+}
+
+/* ---- URLSCAN ---- */
+function buildURLScan() {
+  const domain = document.getElementById('us-domain').value.trim();
+  const brand = document.getElementById('us-brand').value.trim();
+  const keywords = document.getElementById('us-keywords').value.trim();
+  const incSubs = document.getElementById('us-subdomains').checked;
+  const noPhish = document.getElementById('us-nophishing').checked;
+  const titleMatch = document.getElementById('us-page-title').checked;
+  const fileMatch = document.getElementById('us-filename').checked;
+  document.getElementById('us-warning').style.display = 'none';
+
+  if (!domain && !brand) { alert('Enter a domain or brand name.'); return; }
+  if (RISKY.some(k => (domain+brand+keywords).toLowerCase().includes(k))) {
+    showWarning('us-warning','Potentially sensitive keyword detected. Ensure you have authorization.');
+  }
+
+  const outputs = [];
+  const domainEsc = domain.replace(/[^a-zA-Z0-9.-]/g,'');
+  const brandEsc = brand.replace(/[^a-zA-Z0-9 .-]/g,'');
+
+  if (domain) {
+    const domQ = incSubs
+      ? `page.domain:"${domainEsc}" OR page.domain:*.${domainEsc}`
+      : `page.domain:"${domainEsc}"`;
+    outputs.push({ label: 'DOMAIN QUERY', query: domQ });
+  }
+
+  if (domain) {
+    outputs.push({ label: 'URL PATTERN', query: `page.url:"${domainEsc}"` });
+  }
+
+  if (brand && titleMatch) {
+    outputs.push({ label: 'TITLE MATCH', query: `page.title:"${brandEsc}"` });
+    if (domain) outputs.push({ label: 'TITLE + DOMAIN', query: `page.title:"${brandEsc}" AND page.domain:"${domainEsc}"` });
+  }
+
+  if (domain && fileMatch) {
+    outputs.push({ label: 'FILENAME SEARCH', query: `filename:"${domainEsc}"` });
+  }
+
+  if (brand && domain) {
+    outputs.push({ label: 'BROAD BRAND SEARCH', query: `page.title:"${brandEsc}" OR page.domain:"${domainEsc}" OR page.url:"${domainEsc}"` });
+    outputs.push({ label: 'LOW-NOISE VARIANT', query: `page.domain:"${domainEsc}" AND NOT page.domain:"www.${domainEsc}"` });
+  }
+
+  if (keywords) {
+    const kwList = keywords.split(',').map(k=>k.trim()).filter(Boolean);
+    kwList.forEach(kw => {
+      outputs.push({ label: `KEYWORD: ${kw.toUpperCase()}`, query: `page.url:"${kw}" AND page.domain:"${domainEsc}"` });
+    });
+  }
+
+  if (noPhish && domain) {
+    outputs.push({ label: 'PHISHING HUNT', query: `page.title:"${brandEsc}" AND NOT page.domain:"${domainEsc}"` });
+  }
+
+  renderOutputs('us-output', outputs, 'URLScan', {domain, brand, keywords});
+}
+
+/* ---- GOOGLE DORKS ---- */
+function buildDorks() {
+  const domain = document.getElementById('dk-domain').value.trim();
+  if (!domain) { alert('Enter a target domain.'); return; }
+  const scope = document.getElementById('dk-scope').value;
+  const siteOp = scope === 'subdomain' ? `site:*.${domain} OR site:${domain}` : `site:${domain}`;
+  const outputs = [];
+
+  if (document.getElementById('dk-files').checked) {
+    if (document.getElementById('dk-pdf').checked)
+      outputs.push({ label: 'PDF FILES', query: `${siteOp} filetype:pdf` });
+    if (document.getElementById('dk-xls').checked)
+      outputs.push({ label: 'EXCEL FILES', query: `${siteOp} (filetype:xls OR filetype:xlsx)` });
+    if (document.getElementById('dk-txt').checked)
+      outputs.push({ label: 'TEXT FILES', query: `${siteOp} filetype:txt` });
+    if (document.getElementById('dk-xml').checked)
+      outputs.push({ label: 'XML FILES', query: `${siteOp} filetype:xml` });
+    if (document.getElementById('dk-json').checked)
+      outputs.push({ label: 'JSON FILES', query: `${siteOp} filetype:json` });
+    if (document.getElementById('dk-log').checked)
+      outputs.push({ label: 'LOG FILES', query: `${siteOp} filetype:log` });
+  }
+
+  if (document.getElementById('dk-paths').checked) {
+    outputs.push({ label: 'API PATHS', query: `${siteOp} inurl:/api/` });
+    outputs.push({ label: 'BACKUP FILES', query: `${siteOp} (inurl:backup OR inurl:bak OR inurl:.bkp)` });
+    outputs.push({ label: 'CONFIG PATHS', query: `${siteOp} inurl:config` });
+  }
+
+  if (document.getElementById('dk-tech').checked) {
+    outputs.push({ label: 'WORDPRESS', query: `${siteOp} inurl:wp-content` });
+    outputs.push({ label: 'SWAGGER/API DOCS', query: `${siteOp} (inurl:swagger OR inurl:api-docs)` });
+    outputs.push({ label: 'PHPINFO', query: `${siteOp} ext:php intitle:phpinfo` });
+  }
+
+  if (document.getElementById('dk-exposed').checked) {
+    outputs.push({ label: 'ADMIN PANELS', query: `${siteOp} (inurl:admin OR inurl:administrator OR inurl:panel) -inurl:signup` });
+    outputs.push({ label: 'LOGIN PORTALS', query: `${siteOp} inurl:login -inurl:blog -inurl:news` });
+    outputs.push({ label: 'DASHBOARD', query: `${siteOp} inurl:dashboard` });
+  }
+
+  if (document.getElementById('dk-opendir').checked) {
+    outputs.push({ label: 'OPEN DIRECTORIES', query: `${siteOp} intitle:"index of"` });
+    outputs.push({ label: 'OPEN DIR MISC', query: `${siteOp} intitle:"index of /" -inurl:wordpress` });
+  }
+
+  if (outputs.length === 0) { alert('Select at least one dork category.'); return; }
+  renderOutputs('dk-output', outputs, 'Google Dorks', {domain, scope});
+}
+
+/* ---- VIRUSTOTAL ---- */
+function buildVT() {
+  const domain = document.getElementById('vt-domain').value.trim();
+  const brand = document.getElementById('vt-brand').value.trim();
+  const ip = document.getElementById('vt-ip').value.trim();
+  const hash = document.getElementById('vt-hash').value.trim();
+  const positives = document.getElementById('vt-positives').checked;
+  const recent = document.getElementById('vt-recent').checked;
+  const outputs = [];
+
+  if (domain) {
+    let q = `domain:${domain}`;
+    outputs.push({ label: 'DOMAIN QUERY', query: q });
+    if (brand) outputs.push({ label: 'DOMAIN + CONTENT', query: `domain:${domain} content:"${brand}"` });
+    if (positives) outputs.push({ label: 'DOMAIN W/ DETECTIONS', query: `domain:${domain} positives:1+` });
+    if (recent) outputs.push({ label: 'RECENT SUBMISSIONS', query: `domain:${domain} ls:2024-01-01+` });
+  }
+  if (ip) {
+    outputs.push({ label: 'IP QUERY', query: `ip:${ip}` });
+    if (positives) outputs.push({ label: 'IP MALICIOUS', query: `ip:${ip} positives:1+` });
+  }
+  if (hash) {
+    outputs.push({ label: 'CONTENT SEARCH', query: `content:"${hash}"` });
+    outputs.push({ label: 'HASH FRAGMENT', query: `${hash}` });
+  }
+  if (!domain && !ip && !hash) { alert('Enter a domain, IP, or hash value.'); return; }
+  renderOutputs('vt-output', outputs, 'VirusTotal', {domain, ip, hash});
+}
+
+/* ---- SHODAN ---- */
+document.getElementById('sh-port').addEventListener('change', updateShodanExtras);
+document.getElementById('sh-product').addEventListener('change', updateShodanExtras);
+function updateShodanExtras() {
+  const show = document.getElementById('sh-port').checked || document.getElementById('sh-product').checked;
+  document.getElementById('sh-extra').style.display = show ? '' : 'none';
+}
+function buildShodan() {
+  const host = document.getElementById('sh-host').value.trim();
+  const org = document.getElementById('sh-org').value.trim();
+  const cidr = document.getElementById('sh-cidr').value.trim();
+  const asn = document.getElementById('sh-asn').value.trim();
+  const ssl = document.getElementById('sh-ssl').checked;
+  const httpTitle = document.getElementById('sh-http').checked;
+  const portF = document.getElementById('sh-port').checked;
+  const productF = document.getElementById('sh-product').checked;
+  const portVal = document.getElementById('sh-port-val').value.trim();
+  const productVal = document.getElementById('sh-product-val').value.trim();
+  const outputs = [];
+
+  if (!host && !org && !cidr && !asn) { alert('Enter at least one search parameter.'); return; }
+
+  let base = '';
+  if (host) { base += `hostname:"${host}" `; }
+  if (org) { base += `org:"${org}" `; }
+  if (cidr) { base += `net:${cidr} `; }
+  if (asn) { base += `asn:${asn} `; }
+  base = base.trim();
+
+  outputs.push({ label: 'BASE QUERY', query: base });
+  if (ssl && host) outputs.push({ label: 'SSL CERTIFICATE', query: `${base ? base + ' ' : ''}ssl:"${host}"` });
+  if (httpTitle && host) outputs.push({ label: 'HTTP TITLE', query: `${base ? base + ' ' : ''}http.title:"${host.split('.')[0]}"` });
+  if (portF && portVal) outputs.push({ label: 'PORT FILTER', query: `${base} port:${portVal}` });
+  if (productF && productVal) outputs.push({ label: 'PRODUCT FILTER', query: `${base} product:"${productVal}"` });
+  if (host) {
+    outputs.push({ label: 'SSL + HOSTNAME COMBO', query: `ssl.cert.subject.cn:"${host}" OR hostname:"${host}"` });
+    outputs.push({ label: 'HTTP + SSL', query: `ssl:"${host}" http.status:200` });
+  }
+
+  renderOutputs('sh-output', outputs, 'Shodan', {host, org, cidr, asn});
+}
+
+/* ---- REGEX ---- */
+const PRESETS = {
+  jwt:{ pattern:`eyJ[A-Za-z0-9_-]{10,}\\.eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}`, explain:`Matches JWT tokens (3 base64url segments separated by dots, starting with eyJ)` },
+  url:{ pattern:`https?://[\\w\\-\\.]+\\.[a-zA-Z]{2,}(/[\\w\\-\\./?%&=+#]*)?`, explain:`Matches HTTP/HTTPS URLs including paths and query parameters` },
+  email:{ pattern:`[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}`, explain:`Matches standard email addresses (local@domain.tld format)` },
+  ipv4:{ pattern:`\\b(?:(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(?:25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\b`, explain:`Matches valid IPv4 addresses (0.0.0.0 to 255.255.255.255)` },
+  md5:{ pattern:`\\b[a-fA-F0-9]{32}\\b`, explain:`Matches MD5 hash strings (exactly 32 hexadecimal characters)` },
+  sha256:{ pattern:`\\b[a-fA-F0-9]{64}\\b`, explain:`Matches SHA-256 hash strings (exactly 64 hexadecimal characters)` },
+  'redact-email':{ pattern:`[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}`, explain:`Use with substitution to redact email addresses from text (replace with [REDACTED])` }
+};
+
+function loadPreset(name) {
+  const p = PRESETS[name];
+  if (!p) return;
+  document.getElementById('regex-pattern').value = p.pattern;
+  document.getElementById('regex-explanation').style.display = '';
+  document.getElementById('regex-explain-text').textContent = p.explain;
+  document.getElementById('regex-formats').style.display = '';
+  document.getElementById('fmt-js').querySelector('pre').textContent = `/${p.pattern}/g`;
+  document.getElementById('fmt-py').querySelector('pre').textContent = `re.findall(r"${p.pattern}", text)`;
+  document.getElementById('fmt-pcre').querySelector('pre').textContent = p.pattern;
+  runRegex();
+}
+
+function runRegex() {
+  const patStr = document.getElementById('regex-pattern').value.trim();
+  const testStr = document.getElementById('regex-test-input').value;
+  const result = document.getElementById('regex-result');
+  if (!patStr || !testStr) { result.style.display = 'none'; return; }
+  try {
+    const rx = new RegExp(patStr, 'g');
+    const matches = [...testStr.matchAll(rx)].map(m => m[0]);
+    const unique = [...new Set(matches)];
+    result.style.display = '';
+    document.getElementById('regex-match-count').textContent = matches.length;
+    document.getElementById('regex-matches').innerHTML = unique.slice(0,30).map(m => `<div style="color:var(--green)">${escHtml(m)}</div>`).join('');
+    document.getElementById('regex-formats').style.display = '';
+    document.getElementById('fmt-js').querySelector('pre').textContent = `/${patStr}/g`;
+    document.getElementById('fmt-py').querySelector('pre').textContent = `re.findall(r"${patStr}", text)`;
+    document.getElementById('fmt-pcre').querySelector('pre').textContent = patStr;
+  } catch(e) {
+    result.style.display = '';
+    result.innerHTML = `<span style="color:var(--red);font-size:11px;font-family:var(--font-mono)">Regex error: ${e.message}</span>`;
+  }
+}
+
+/* ---- IOC EXTRACTOR ---- */
+const IOC_PATTERNS = {
+  URLs: /https?:\/\/[\w\-\.]+\.[a-zA-Z]{2,}(?:\/[\w\-\./?%&=+#]*)?/g,
+  Domains: /\b(?:[a-zA-Z0-9](?:[a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}\b/g,
+  IPv4: /\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b/g,
+  MD5: /\b[a-fA-F0-9]{32}\b/g,
+  SHA1: /\b[a-fA-F0-9]{40}\b/g,
+  SHA256: /\b[a-fA-F0-9]{64}\b/g,
+  Emails: /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g,
+  CVEs: /CVE-\d{4}-\d{4,}/gi
+};
+
+function extractIOC() {
+  const text = document.getElementById('ioc-input').value;
+  if (!text.trim()) { alert('Paste some text first.'); return; }
+  iocData = {};
+  const results = document.getElementById('ioc-results');
+  results.innerHTML = '';
+
+  let found = false;
+  Object.entries(IOC_PATTERNS).forEach(([type, rx]) => {
+    const matches = [...new Set((text.match(rx) || []))];
+    if (matches.length > 0) {
+      found = true;
+      iocData[type] = matches;
+      const cat = document.createElement('div');
+      cat.className = 'ioc-category';
+      cat.innerHTML = `
+        <div class="ioc-cat-header">
+          <span class="ioc-cat-title">${type}</span>
+          <span class="ioc-cat-count">${matches.length} found (deduplicated)</span>
+        </div>
+        <div class="ioc-items">
+          ${matches.slice(0,50).map(m => `<div class="ioc-item"><span class="ioc-type">${type.slice(0,-1).toUpperCase()}</span>${escHtml(m)}</div>`).join('')}
+          ${matches.length > 50 ? `<div style="font-size:10px;color:var(--text3);padding:4px 0;font-family:var(--font-mono)">...and ${matches.length-50} more</div>` : ''}
+        </div>`;
+      results.appendChild(cat);
+    }
+  });
+
+  if (!found) {
+    results.innerHTML = '<div style="color:var(--text3);font-size:12px;font-family:var(--font-mono);padding:20px 0;text-align:center;">No IOCs detected in the provided text.</div>';
+  }
+  const total = Object.values(iocData).reduce((a,v) => a + v.length, 0);
+  log('IOC', `Extracted ${total} IOCs across ${Object.keys(iocData).length} categories`, 'green');
+  saveHistory({module:'IOC Extractor', inputs:{text:text.slice(0,100)+'...'}, outputs:[{label:'IOC Extract', query:JSON.stringify(iocData,null,2)}], createdAt:new Date().toISOString(), tags:['ioc','extract']});
+  updateStats();
+}
+
+function exportIOC(fmt) {
+  if (!Object.keys(iocData).length) { alert('Extract IOCs first.'); return; }
+  if (fmt === 'json') {
+    download('iocs.json', JSON.stringify(iocData, null, 2));
+  } else {
+    const rows = ['Type,Value'];
+    Object.entries(iocData).forEach(([t,vs]) => vs.forEach(v => rows.push(`${t},"${v}"`)));
+    download('iocs.csv', rows.join('\n'));
+  }
+}
+
+/* ---- HISTORY ---- */
+function saveHistory(item) {
+  history_data.unshift(item);
+  if (history_data.length > 100) history_data = history_data.slice(0,100);
+  localStorage.setItem('kongsec_history', JSON.stringify(history_data));
+}
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (!history_data.length) {
+    list.innerHTML = '<p style="color:var(--text3);font-size:12px;font-family:var(--font-mono);text-align:center;padding:30px 0;">No queries yet.</p>';
+    return;
+  }
+  list.innerHTML = history_data.map((h,i) => `
+    <div class="history-item">
+      <div class="history-module">${h.module}</div>
+      <div class="history-preview">${h.outputs?.[0]?.query || ''}</div>
+      <div class="history-time">${new Date(h.createdAt).toLocaleString()}</div>
+      <div class="history-tags">${(h.tags||[]).map(t=>`<span class="history-tag">${t}</span>`).join('')}</div>
+    </div>`).join('');
+}
+function clearHistory() {
+  if (!confirm('Clear all history?')) return;
+  history_data = [];
+  localStorage.removeItem('kongsec_history');
+  renderHistory();
+  log('SYS','History cleared');
+}
+function exportHistory(fmt) {
+  if (!history_data.length) { alert('No history to export.'); return; }
+  download('kongsec-history.json', JSON.stringify(history_data, null, 2));
+}
+
+/* ---- STATS ---- */
+function updateStats() {
+  document.getElementById('stat1').textContent = queryCount;
+  document.querySelector('.map-stats .map-stat:nth-child(3) .map-stat-val').textContent = history_data.length;
+}
+
+/* ---- PRESETS ---- */
+function loadPresetDomain(domain, brand) {
+  switchModule('urlscan');
+  setTimeout(() => {
+    document.getElementById('us-domain').value = domain;
+    document.getElementById('us-brand').value = brand;
+  }, 100);
+}
+
+/* ---- COMMAND PALETTE ---- */
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('cmd-palette').classList.toggle('open');
+    if (document.getElementById('cmd-palette').classList.contains('open')) {
+      document.getElementById('cmd-input').focus();
+    }
+  }
+  if (e.key === 'Escape') closePalette();
+  if (!e.ctrlKey && !e.metaKey) {
+    if (e.key === '1') switchModule('urlscan');
+    if (e.key === '2') switchModule('dork');
+    if (e.key === '3') switchModule('virustotal');
+    if (e.key === '4') switchModule('shodan');
+    if (e.key === '5') switchModule('regex');
+    if (e.key === '6') switchModule('ioc');
+    if (e.key.toLowerCase() === 'h') switchModule('history');
+  }
+});
+function closePalette() {
+  document.getElementById('cmd-palette').classList.remove('open');
+}
+function filterCmds(val) {
+  const items = document.querySelectorAll('#cmd-list .cmd-item');
+  items.forEach(item => {
+    item.style.display = item.textContent.toLowerCase().includes(val.toLowerCase()) ? '' : 'none';
+  });
+}
+function cmdKey(e) {
+  if (e.key === 'Escape') closePalette();
+}
+
+/* ---- INTEL FEED ---- */
+const FEED_MSGS = [
+  { msg: 'New phishing domain cluster detected targeting financial sector', color: 'red', tag: 'PHISH' },
+  { msg: 'URLScan query returned 3 new suspicious subdomains', color: '', tag: 'URLSCAN' },
+  { msg: 'Shodan index updated with 2.1M new SSL certificates', color: 'green', tag: 'SHODAN' },
+  { msg: 'VirusTotal detected new malware sample family', color: 'orange', tag: 'VT' },
+  { msg: 'Google dork reveals exposed .env files on 12 hosts', color: 'red', tag: 'DORK' },
+  { msg: 'IOC feed: 45 new domains defanged from threat report', color: '', tag: 'IOC' },
+  { msg: 'CVE-2024-1234 scanner activity observed', color: 'orange', tag: 'CVE' },
+  { msg: 'New subdomain takeover opportunity identified', color: 'green', tag: 'RECON' },
+  { msg: 'Certificate transparency log: 8 new subdomains', color: '', tag: 'CT' },
+  { msg: 'Regex pattern matched JWT exposure in test data', color: 'orange', tag: 'REGEX' }
+];
+function updateFeed() {
+  const feed = document.getElementById('intel-feed');
+  const item = FEED_MSGS[Math.floor(Math.random() * FEED_MSGS.length)];
+  const now = new Date();
+  const ts = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const el = document.createElement('div');
+  el.className = `feed-item ${item.color}`;
+  el.innerHTML = `<div class="feed-time">${ts} UTC</div><div class="feed-msg">${item.msg}</div><div class="feed-tag">${item.tag}</div>`;
+  feed.insertBefore(el, feed.firstChild);
+  if (feed.children.length > 8) feed.removeChild(feed.lastChild);
+}
+// Populate initial feed
+for (let i = 0; i < 5; i++) updateFeed();
+setInterval(updateFeed, 7000);
+
+updateStats();
+</script>
+</body>
+</html>
